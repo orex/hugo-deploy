@@ -17,6 +17,8 @@
 #   HUGO_VERSION        Version of hugo (default: latest)
 #   HUGO_EXTENDED       Extended version of hugo (default: true)
 #   HUGO_BUILD_PARAMS   Hugo build parameters (default: "--gc --minify")
+#   DART_SASS_VERSION   Version of Dart Sass, needed by Hugo >= 0.170 for SCSS
+#                       (default: latest; "none" to skip)   
 
 set -e
 
@@ -25,6 +27,7 @@ set -e
 : ${TZ:="UTC"}
 : ${HUGO_VERSION:="latest"}
 : ${HUGO_BUILD_PARAMS:="--gc --minify"}
+: ${DART_SASS_VERSION:="latest"}
 : ${DEPLOY_DEST_DIR:="/"}
 
 GITHUB_WORKSPACE="${GITHUB_WORKSPACE:-$(pwd)}"
@@ -57,6 +60,15 @@ pushd /usr/bin
 curl -q -Ls "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo${HUGO_EXTENDED_STR}_${HUGO_VERSION}_Linux-64bit.tar.gz" -o - | tar -xzvf - hugo
 
 popd
+
+if [[ "${DART_SASS_VERSION}" != "none" ]]; then                                                                                                                                       │ 2  public/                                                                              
+  if [[ "${DART_SASS_VERSION}" == "latest" ]]; then                                                                                                                                   │ 3  programs/                                                                            
+    DART_SASS_VERSION=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/sass/dart-sass/releases/latest | sed -nr 's/^.*\/tag\/([^\/]+)$/\1/p')                         │ 4 +.hugo_build.lock                                                                     
+  fi                                                                                                                                                                                  │ 5 +assets/jsconfig.json                                                                 
+  curl -q -Ls "https://github.com/sass/dart-sass/releases/download/${DART_SASS_VERSION}/dart-sass-${DART_SASS_VERSION}-linux-x64.tar.gz" -o - | tar -xzf - -C /opt                    │ 6                                                                                       
+  export PATH="/opt/dart-sass:${PATH}"                                                                                                                                                │                                                                                         
+  sass --version                                                                                                                                                                      │──────────────────────────────────────────────────────────────────────────────────────── 
+fi     
 
 git config --global --add safe.directory "${GITHUB_WORKSPACE}"
 cd "${GITHUB_WORKSPACE}"
