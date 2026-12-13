@@ -61,14 +61,14 @@ curl -q -Ls "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}
 
 popd
 
-if [[ "${DART_SASS_VERSION}" != "none" ]]; then                                                                                                                                       │ 2  public/                                                                              
-  if [[ "${DART_SASS_VERSION}" == "latest" ]]; then                                                                                                                                   │ 3  programs/                                                                            
-    DART_SASS_VERSION=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/sass/dart-sass/releases/latest | sed -nr 's/^.*\/tag\/([^\/]+)$/\1/p')                         │ 4 +.hugo_build.lock                                                                     
-  fi                                                                                                                                                                                  │ 5 +assets/jsconfig.json                                                                 
-  curl -q -Ls "https://github.com/sass/dart-sass/releases/download/${DART_SASS_VERSION}/dart-sass-${DART_SASS_VERSION}-linux-x64.tar.gz" -o - | tar -xzf - -C /opt                    │ 6                                                                                       
-  export PATH="/opt/dart-sass:${PATH}"                                                                                                                                                │                                                                                         
-  sass --version                                                                                                                                                                      │──────────────────────────────────────────────────────────────────────────────────────── 
-fi     
+if [[ "${DART_SASS_VERSION}" != "none" ]]; then
+  if [[ "${DART_SASS_VERSION}" == "latest" ]]; then
+    DART_SASS_VERSION=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/sass/dart-sass/releases/latest | sed -nr 's/^.*\/tag\/([^\/]+)$/\1/p')
+  fi
+  curl -q -Ls "https://github.com/sass/dart-sass/releases/download/${DART_SASS_VERSION}/dart-sass-${DART_SASS_VERSION}-linux-x64.tar.gz" -o - | tar -xzf - -C /opt
+  export PATH="/opt/dart-sass:${PATH}"
+  sass --version
+fi
 
 git config --global --add safe.directory "${GITHUB_WORKSPACE}"
 cd "${GITHUB_WORKSPACE}"
@@ -79,7 +79,6 @@ SITE_DST_REPO_DIR=$(mktemp -d -t site-dst-repo-XXXXX -p "${PWD}")
 SITE_DST_REPO_TARGET_BACKUP_DIR=$(mktemp -u -d -t site-dst-repo-tb-XXXXX -p "${PWD}")
 
 git clone --recurse-submodules "git@github.com:${GITHUB_REPOSITORY}.git" --branch "${GITHUB_REF_NAME}" --single-branch "${SITE_SOURCE_DIR}" && cd "${SITE_SOURCE_DIR}"
-
 
 if ! hugo --gc --minify --destination "${PUBLISH_DIR}"; then
    exit 1
