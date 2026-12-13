@@ -17,6 +17,8 @@
 #   HUGO_VERSION        Version of hugo (default: latest)
 #   HUGO_EXTENDED       Extended version of hugo (default: true)
 #   HUGO_BUILD_PARAMS   Hugo build parameters (default: "--gc --minify")
+#   DART_SASS_VERSION   Version of Dart Sass, needed by Hugo >= 0.170 for SCSS
+#                       (default: latest; "none" to skip)   
 
 set -e
 
@@ -25,6 +27,7 @@ set -e
 : ${TZ:="UTC"}
 : ${HUGO_VERSION:="latest"}
 : ${HUGO_BUILD_PARAMS:="--gc --minify"}
+: ${DART_SASS_VERSION:="latest"}
 : ${DEPLOY_DEST_DIR:="/"}
 
 GITHUB_WORKSPACE="${GITHUB_WORKSPACE:-$(pwd)}"
@@ -58,6 +61,15 @@ curl -q -Ls "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}
 
 popd
 
+if [[ "${DART_SASS_VERSION}" != "none" ]]; then
+  if [[ "${DART_SASS_VERSION}" == "latest" ]]; then
+    DART_SASS_VERSION=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/sass/dart-sass/releases/latest | sed -nr 's/^.*\/tag\/([^\/]+)$/\1/p')
+  fi
+  curl -q -Ls "https://github.com/sass/dart-sass/releases/download/${DART_SASS_VERSION}/dart-sass-${DART_SASS_VERSION}-linux-x64.tar.gz" -o - | tar -xzf - -C /opt
+  export PATH="/opt/dart-sass:${PATH}"
+  sass --version
+fi
+
 git config --global --add safe.directory "${GITHUB_WORKSPACE}"
 cd "${GITHUB_WORKSPACE}"
 
@@ -67,7 +79,6 @@ SITE_DST_REPO_DIR=$(mktemp -d -t site-dst-repo-XXXXX -p "${PWD}")
 SITE_DST_REPO_TARGET_BACKUP_DIR=$(mktemp -u -d -t site-dst-repo-tb-XXXXX -p "${PWD}")
 
 git clone --recurse-submodules "git@github.com:${GITHUB_REPOSITORY}.git" --branch "${GITHUB_REF_NAME}" --single-branch "${SITE_SOURCE_DIR}" && cd "${SITE_SOURCE_DIR}"
-
 
 if ! hugo --gc --minify --destination "${PUBLISH_DIR}"; then
    exit 1
